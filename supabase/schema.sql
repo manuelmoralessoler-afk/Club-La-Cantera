@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY REFERENCES auth.users(id),
   email TEXT NOT NULL,
   name TEXT,
-  role TEXT DEFAULT 'player' CHECK (role IN ('admin', 'player')),
+  role TEXT DEFAULT 'player' CHECK (role IN ('admin', 'player','teacher')),
   account_balance NUMERIC DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -51,6 +51,25 @@ CREATE POLICY "Admin can update payments" ON payments FOR UPDATE USING (auth.uid
 
 -- Monthly Fees: Admin can manage, everyone can view
 CREATE POLICY "Everyone can view fees" ON monthly_fees FOR SELECT USING (true);
+-- Tabla de Entrenamientos
+CREATE TABLE IF NOT EXISTS practices (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  teacher_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  category TEXT NOT NULL,
+  scheduled_date DATE NOT NULL,
+  is_completed BOOLEAN DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Tabla de Asistencia
+CREATE TABLE IF NOT EXISTS attendance (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  practice_id UUID REFERENCES practices(id) ON DELETE CASCADE,
+  player_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT DEFAULT 'absent' CHECK (status IN ('present', 'absent', 'justified')),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(practice_id, player_id)
+);
 CREATE POLICY "Admin can manage fees" ON monthly_fees FOR ALL USING (auth.uid() IN (SELECT id FROM users WHERE role = 'admin'));
 
 -- Initial Seed Data
